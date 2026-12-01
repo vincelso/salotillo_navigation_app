@@ -29,15 +29,16 @@ class _StudentCrudPageState extends State<StudentCrudPage> {
   @override
   void initState() {
     super.initState();
- 
-    final uid = FirebaseAuth.instance.currentUser!.uid;
- 
-    students = FirebaseFirestore.instance
-        .collection('users')
-        .doc(uid)
-        .collection('students');
- 
-    studentStream = students.snapshots();
+  
+      final uid = FirebaseAuth.instance.currentUser!.uid;
+  
+  students = FirebaseFirestore.instance
+      .collection('users')
+      .doc(uid)
+      .collection('students');
+  
+  studentStream = students.snapshots();
+
   }
  
   void showMessage(String message) {

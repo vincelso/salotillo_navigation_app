@@ -1,4 +1,5 @@
 import 'package:flutter/material.dart';
+
 import 'student_crud_page.dart';
 import 'image_upload_page.dart';
 
@@ -50,34 +51,7 @@ class DashboardPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
-
-        const SizedBox(height: 20),
-        
-        ElevatedButton.icon(
-          onPressed: () {
-            Navigator.of(context).push(
-              MaterialPageRoute(
-                builder: (context) => const ImageUploadPage(),
-              ),
-            );
-          },
-          icon: const Icon(Icons.cloud_upload),
-          label: const Text('Upload Image'),
-        ),
-
-          const SizedBox(height: 20),
- 
-          ElevatedButton.icon(
-            onPressed: () {
-              Navigator.of(context).push(
-                MaterialPageRoute(
-                  builder: (context) => const StudentCrudPage(),
-                ),
-              );
-            },
-            icon: const Icon(Icons.storage),
-            label: const Text('Manage Student Records'),
-          ),
+          // Welcome banner
           Container(
             padding: const EdgeInsets.all(24),
             decoration: BoxDecoration(
@@ -115,12 +89,44 @@ class DashboardPage extends StatelessWidget {
               ],
             ),
           ),
-          const SizedBox(height: 24),
-          const Text(
-            'What you can do',
-            style: TextStyle(fontSize: 18, fontWeight: FontWeight.bold),
+          const SizedBox(height: 20),
+
+          // Module buttons (Activities 9 and 10)
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const StudentCrudPage(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.storage),
+            label: const Text('Manage Student Records'),
           ),
           const SizedBox(height: 12),
+
+          ElevatedButton.icon(
+            onPressed: () {
+              Navigator.of(context).push(
+                MaterialPageRoute(
+                  builder: (_) => const ImageUploadPage(),
+                ),
+              );
+            },
+            icon: const Icon(Icons.cloud_upload),
+            label: const Text('Upload Image'),
+          ),
+          const SizedBox(height: 24),
+
+          const Text(
+            'What you can do',
+            style: TextStyle(
+              fontSize: 18,
+              fontWeight: FontWeight.bold,
+            ),
+          ),
+          const SizedBox(height: 12),
+
           featureCard(
             Icons.calculate,
             Colors.indigo,
@@ -137,7 +143,7 @@ class DashboardPage extends StatelessWidget {
             Icons.person,
             Colors.deepOrange,
             'Profile',
-            'View student information and log out.',
+            'View your account email and log out.',
           ),
         ],
       ),

@@ -1,6 +1,7 @@
 import 'dart:convert';
 import 'dart:typed_data';
- 
+import 'package:firebase_auth/firebase_auth.dart';
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:flutter/material.dart';
 import 'package:http/http.dart' as http;
 import 'package:image_picker/image_picker.dart';
@@ -91,90 +92,126 @@ class _ImageUploadPageState extends State<ImageUploadPage> {
   }
  
   Future<void> uploadImage() async {
-    if (busy) return;
- 
-    final bytes = selectedBytes;
-    final filename = selectedName;
- 
-    if (bytes == null || filename == null) {
-      showMessage('Select an image first.');
-      return;
+  // Moved busy check first, then login check
+  if (busy) return;
+
+  final user = FirebaseAuth.instance.currentUser;
+
+  if (user == null || user.isAnonymous) {
+    showMessage('Please log in before uploading.');
+    return;
+  }
+
+  final bytes = selectedBytes;
+  final filename = selectedName;
+
+  if (bytes == null || filename == null) {
+    showMessage('Select an image first.');
+    return;
+  }
+
+  if (cloudName == 'YOUR_CLOUD_NAME') {
+    showMessage('Enter your Cloudinary Cloud Name first.');
+    return;
+  }
+
+  setState(() {
+    uploading = true;
+  });
+
+  final client = http.Client();
+
+  try {
+    final url = Uri.https(
+      'api.cloudinary.com',
+      '/v1_1/$cloudName/image/upload',
+    );
+
+    final request = http.MultipartRequest('POST', url);
+
+    request.fields['upload_preset'] = uploadPreset;
+
+    request.files.add(
+      http.MultipartFile.fromBytes(
+        'file',
+        bytes,
+        filename: filename,
+      ),
+    );
+
+    final response = await client
+        .send(request)
+        .then(http.Response.fromStream)
+        .timeout(const Duration(seconds: 60));
+
+    if (response.statusCode != 200 &&
+        response.statusCode != 201) {
+      throw Exception(
+        'Upload rejected (${response.statusCode}). '
+        'Check your Cloud Name, preset, and file restrictions.',
+      );
     }
- 
-    if (cloudName == 'YOUR_CLOUD_NAME') {
-      showMessage('Enter your Cloudinary Cloud Name first.');
-      return;
+
+    final data =
+        jsonDecode(response.body) as Map<String, dynamic>;
+
+    final secureUrl = data['secure_url'];
+
+    if (secureUrl is! String || secureUrl.isEmpty) {
+      throw Exception('No image URL was returned.');
     }
- 
-    setState(() {
-      uploading = true;
-    });
- 
-    final client = http.Client();
- 
+
+    // ===== NEW CODE STARTS HERE =====
+
+    // Make sure the same account is still signed in
+    if (FirebaseAuth.instance.currentUser?.uid != user.uid) {
+      throw Exception('The account changed during upload.');
+    }
+
+    // Save the image info under the user's UID
     try {
-      final url = Uri.https(
-        'api.cloudinary.com',
-        '/v1_1/$cloudName/image/upload',
-      );
- 
-      final request = http.MultipartRequest('POST', url);
- 
-      request.fields['upload_preset'] = uploadPreset;
- 
-      request.files.add(
-        http.MultipartFile.fromBytes(
-          'file',
-          bytes,
-          filename: filename,
-        ),
-      );
- 
-      final response = await client
-          .send(request)
-          .then(http.Response.fromStream)
-          .timeout(const Duration(seconds: 60));
- 
-      if (response.statusCode != 200 &&
-          response.statusCode != 201) {
-        throw Exception(
-          'Upload rejected (${response.statusCode}). '
-          'Check your Cloud Name, preset, and file restrictions.',
-        );
-      }
- 
-      final data =
-          jsonDecode(response.body) as Map<String, dynamic>;
- 
-      final secureUrl = data['secure_url'];
- 
-      if (secureUrl is! String || secureUrl.isEmpty) {
-        throw Exception('No image URL was returned.');
-      }
- 
-      if (!mounted) return;
- 
-      setState(() {
-        uploadedUrl = secureUrl;
+      await FirebaseFirestore.instance
+          .collection('users')
+          .doc(user.uid)
+          .collection('uploads')
+          .add({
+        'imageUrl': secureUrl,
+        'publicId': data['public_id'] as String,
+        'createdAt': FieldValue.serverTimestamp(),
       });
- 
-      showMessage('Image uploaded successfully!');
-    } catch (error) {
-      if (!mounted) return;
- 
-      showMessage(
-        'Upload did not complete: $error',
+    } catch (_) {
+      throw Exception(
+        'The image reached Cloudinary, but its record '
+        'could not be saved in Firestore. '
+        'Check the database before uploading again.',
       );
-    } finally {
-      client.close();
- 
-      if (mounted) {
-        setState(() {
-          uploading = false;
-        });
-      }
+    }
+
+    // ===== NEW CODE ENDS HERE =====
+
+    if (!mounted) return;
+
+    setState(() {
+      uploadedUrl = secureUrl;
+    });
+
+    showMessage('Image uploaded and linked to your account!');
+  } catch (error) {
+    if (!mounted) return;
+
+    showMessage(
+      'Upload did not complete: $error',
+    );
+  } finally {
+    client.close();
+
+    if (mounted) {
+      setState(() {
+        uploading = false;
+      });
     }
   }
+}
  
   @override
   Widget build(BuildContext context) {
