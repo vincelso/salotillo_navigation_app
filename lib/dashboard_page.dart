@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'student_crud_page.dart';
+import 'image_upload_page.dart';
 
 class DashboardPage extends StatelessWidget {
   final String username;
@@ -49,6 +50,21 @@ class DashboardPage extends StatelessWidget {
       body: ListView(
         padding: const EdgeInsets.all(20),
         children: [
+
+        const SizedBox(height: 20),
+        
+        ElevatedButton.icon(
+          onPressed: () {
+            Navigator.of(context).push(
+              MaterialPageRoute(
+                builder: (context) => const ImageUploadPage(),
+              ),
+            );
+          },
+          icon: const Icon(Icons.cloud_upload),
+          label: const Text('Upload Image'),
+        ),
+
           const SizedBox(height: 20),
  
           ElevatedButton.icon(
